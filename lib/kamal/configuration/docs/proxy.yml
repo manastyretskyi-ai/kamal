@@ -59,9 +59,22 @@ proxy:
   ssl:
     certificate_pem: CERTIFICATE_PEM
     private_key_pem: PRIVATE_KEY_PEM
+  # Unlike automatic SSL, a custom certificate may be used without setting `host`
+  # or `hosts`. In that case, the service becomes the proxy's default (catch-all)
+  # route: it terminates TLS with the supplied certificate for any request not
+  # matched by another app's host, and forwards the original `Host` header to the
+  # application. This is useful when TLS for arbitrary hostnames is terminated
+  # with a certificate issued upstream, for example an origin certificate from a
+  # fronting CDN or proxy service.
+  #
   # ### Notes
   # - If the certificate or key is missing or invalid, deployments will fail.
   # - Always handle SSL certificates and private keys securely. Avoid hard-coding them in source control.
+  # - Automatic SSL via Let's Encrypt still requires explicit hosts.
+  # - When hosts are omitted, the same certificate is offered for every request
+  #   handled by the catch-all route, so its validity for those hostnames and the
+  #   upstream SNI policy are your responsibility.
+  # - Only one catch-all service can own the default route on a proxy instance.
 
   # SSL redirect
   #

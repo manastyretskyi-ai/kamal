@@ -161,6 +161,14 @@ class CommandsAppTest < ActiveSupport::TestCase
       new_command.deploy(target: "172.1.0.2").join(" ")
   end
 
+  test "deploy with custom SSL certificate and no host" do
+    @config[:proxy] = { "ssl" => { "certificate_pem" => "CERT_PEM", "private_key_pem" => "KEY_PEM" } }
+
+    assert_equal \
+      "docker exec kamal-proxy kamal-proxy deploy app-web --target=\"172.1.0.2:80\" --tls --tls-certificate-path=\"/home/kamal-proxy/.apps-config/app/tls/web/cert.pem\" --tls-private-key-path=\"/home/kamal-proxy/.apps-config/app/tls/web/key.pem\" --deploy-timeout=\"30s\" --drain-timeout=\"30s\" --buffer-requests --buffer-responses --log-request-header=\"Cache-Control\" --log-request-header=\"Last-Modified\" --log-request-header=\"User-Agent\"",
+      new_command.deploy(target: "172.1.0.2").join(" ")
+  end
+
   test "deploy with SSL false" do
     @config[:proxy] = { "ssl" => false }
 

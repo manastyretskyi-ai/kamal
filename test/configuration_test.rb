@@ -406,6 +406,33 @@ class ConfigurationTest < ActiveSupport::TestCase
     assert_equal "servers/workers/proxy: Must set a host to enable automatic SSL", exception.message
   end
 
+  test "proxy ssl roles with custom certificate and no host" do
+    with_test_secrets("secrets" => "CERT_PEM=certificate\nKEY_PEM=private_key") do
+      @deploy_with_roles[:servers]["workers"]["proxy"] = {
+        "ssl" => { "certificate_pem" => "CERT_PEM", "private_key_pem" => "KEY_PEM" }
+      }
+
+      config = Kamal::Configuration.new(@deploy_with_roles)
+      proxy = config.role(:workers).proxy
+      assert_equal [], proxy.hosts
+      assert proxy.custom_ssl_certificate?
+    end
+  end
+
+  test "proxy ssl roles with incomplete custom certificate and no host" do
+    with_test_secrets("secrets" => "CERT_PEM=certificate") do
+      @deploy_with_roles[:servers]["workers"]["proxy"] = {
+        "ssl" => { "certificate_pem" => "CERT_PEM" }
+      }
+
+      exception = assert_raises(Kamal::ConfigurationError) do
+        Kamal::Configuration.new(@deploy_with_roles)
+      end
+
+      assert_equal "servers/workers/proxy: Missing private_key_pem setting (required when certificate_pem is present)", exception.message
+    end
+  end
+
   test "proxy ssl roles with multiple servers" do
     @deploy_with_roles[:servers]["workers"]["proxy"] = { "ssl" => true, "host" => "foo.example.com" }
 
